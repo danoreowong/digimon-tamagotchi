@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Digimon Tamagotchi</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Press Start 2P', monospace;
+  overflow: hidden;
+}
+
+#device {
+  background: linear-gradient(160deg, #3a5a8a, #2a4068 40%, #1e3050);
+  border-radius: 20px;
+  padding: 12px 20px 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(140,180,220,0.2), inset 0 -2px 0 rgba(0,0,0,0.3);
+  width: 400px;
+  max-width: 95vw;
+  position: relative;
+  border: 2px solid #1a3050;
+  display: flex;
+  flex-direction: column;
+}
+
+#title-bar {
+  display: flex; align-items: center; justify-content: center;
+  height: 32px; cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#title-bar .title-text {
+  font-size: 8px; color: rgba(200,220,255,0.4);
+  letter-spacing: 4px; line-height: 32px; transition: color 0.2s;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+#title-bar:hover .title-text { color: rgba(200,220,255,0.6); }
+
+#landscape-title { display: none; }
+
+#screen-bezel {
+  background: linear-gradient(180deg, #d8d0c0, #c8c0b0);
+  border-radius: 12px;
+  padding: 6px;
+  margin-bottom: 14px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2), 0 1px 0 rgba(255,255,255,0.1);
+}
+
+#screen {
+  background: #9bbc0f; border-radius: 8px; padding: 8px;
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.35);
+  position: relative; overflow: hidden;
+}
+#screen.night { background: #0f380f; }
+#screen.night #header, #screen.night #info-line,
+#screen.night #stats-area, #screen.night #log { color: #9bbc0f; }
+#screen.night #stats-area { color: #9bbc0f; }
+
+#header {
+  display: flex; justify-content: space-between;
+  font-size: 7px; color: #0f380f; padding: 2px 4px; line-height: 1.4;
+}
+#name-display { cursor: pointer; }
+
+#canvas-area {
+  display: flex; justify-content: center; align-items: center;
+  height: 130px; position: relative;
+}
+#game-canvas {
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  width: 140px; height: 130px;
+}
+
+#info-line {
+  text-align: center; font-size: 7px; color: #0f380f;
+  padding: 2px 0; min-height: 14px;
+}
+
+#stats-area {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 3px 8px; font-size: 5px; color: #0f380f; gap: 2px;
+}
+.heart-group {
+  display: flex; align-items: center; gap: 2px;
+}
+.heart-group .label { font-size: 5px; opacity: 0.8; }
+.heart-group .hearts { letter-spacing: 0px; font-size: 6px; }
+.weight-val { font-size: 5px; opacity: 0.7; }
+
+#log {
+  font-size: 6px; color: #0f380f; padding: 4px 8px;
+  min-height: 18px; border-top: 1px solid rgba(15,56,15,0.2); margin-top: 4px;
+}
+
+#call-indicator {
+  display: none; position: absolute; top: 4px; right: 8px;
+  font-size: 6px; color: #0f380f; animation: blink 0.6s infinite;
+}
+#call-indicator.active { display: block; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+#buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 4px; }
+#buttons-row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 4px; margin-top: 8px; }
+#buttons-row2 .btn {
+  background: linear-gradient(180deg, #c8c0b0, #b8b0a0);
+  border-color: #a09888;
+  color: #3a4050;
+}
+#buttons-row2 .btn:hover { background: linear-gradient(180deg, #d0c8b8, #c0b8a8); }
+
+.btn {
+  background: linear-gradient(180deg, #d8d0c0, #c0b8a8);
+  border: 1px solid #a8a090;
+  border-radius: 20px; color: #2a3050;
+  font-family: 'Press Start 2P', monospace; font-size: 6px;
+  padding: 10px 4px; cursor: pointer;
+  box-shadow: 0 3px 0 #8a8070, 0 4px 8px rgba(0,0,0,0.25);
+  transition: all 0.1s; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a8070; }
+.btn:hover { background: linear-gradient(180deg, #e0d8c8, #d0c8b8); }
+.btn.dim { opacity: 0.35; }
+.btn.glow { animation: callPulse 0.8s infinite; }
+@keyframes callPulse {
+  0%,100% { box-shadow: 0 3px 0 #8a8070, 0 0 0 0 rgba(100,255,100,0.4); }
+  50% { box-shadow: 0 3px 0 #8a8070, 0 0 8px 2px rgba(100,255,100,0.2); }
+}
+
+.overlay {
+  display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 10; padding: 10px; font-size: 6px; overflow-y: auto;
+}
+.overlay.active { display: block; }
+.overlay.flex-overlay.active { display: flex; }
+.flex-overlay { flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+
+#battle-overlay { background: #0f380f; color: #9bbc0f; border-radius: 8px; }
+#train-overlay { background: #0f380f; color: #9bbc0f; border-radius: 8px; }
+#stats-overlay { background: #9bbc0f; color: #0f380f; border-radius: 8px; }
+#collection-overlay { background: #9bbc0f; color: #0f380f; border-radius: 8px; }
+#settings-overlay { background: #9bbc0f; color: #0f380f; border-radius: 8px; }
+
+.overlay h3 { font-size: 8px; margin-bottom: 8px; text-align: center; }
+
+.detail-row {
+  display: flex; justify-content: space-between;
+  padding: 4px 4px; border-bottom: 1px dashed rgba(15,56,15,0.2);
+  border-radius: 3px; transition: background 0.12s;
+}
+.detail-row:hover { background: rgba(15,56,15,0.1); }
+
+.back-btn {
+  display: block; width: 100%; margin-top: 10px; padding: 8px;
+  font-family: 'Press Start 2P', monospace; font-size: 6px;
+  background: rgba(15,56,15,0.08); border: 1px solid rgba(15,56,15,0.15);
+  border-radius: 6px; color: #0f380f; cursor: pointer; text-align: center;
+}
+.back-btn:hover { background: rgba(15,56,15,0.15); }
+
+.menu-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 4px;
+}
+.menu-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; padding: 12px 8px; background: rgba(15,56,15,0.07);
+  border: none; border-radius: 8px; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; color: #0f380f;
+  transition: background 0.15s;
+}
+.menu-tile:hover { background: rgba(15,56,15,0.16); }
+.menu-tile:active { background: rgba(15,56,15,0.24); }
+.menu-tile .tile-icon img {
+  width: 28px; height: 28px;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: brightness(0) saturate(100%) invert(15%) sepia(10%) saturate(2000%) hue-rotate(70deg);
+}
+.menu-tile .tile-label { font-size: 6px; }
+.menu-tile .tile-sub { font-size: 5px; opacity: 0.7; margin-top: 3px; }
+.menu-tile.destructive { opacity: 0.4; }
+.menu-tile.destructive:hover { opacity: 0.7; }
+
+#collection-counter { text-align: center; margin-bottom: 8px; font-size: 6px; }
+#collection-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dex-entry {
+  text-align: center; padding: 6px 4px; background: rgba(15,56,15,0.06);
+  border-radius: 6px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+}
+.dex-entry.discovered { background: rgba(15,56,15,0.12); }
+.dex-entry.undiscovered { opacity: 0.3; }
+.dex-entry canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+.dex-entry .dex-name { font-size: 6px; line-height: 1.5; color: #0f380f; }
+.dex-entry .dex-stage { font-size: 5px; opacity: 0.45; margin-top: 1px; }
+
+#battle-actions, #train-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+#battle-actions .btn, #train-actions .btn { font-size: 5px; padding: 6px 8px; }
+
+#attack-meter-bar {
+  width: 80%; height: 14px; background: rgba(155,188,15,0.2);
+  border: 1px solid #9bbc0f; border-radius: 2px; position: relative;
+  margin: 8px 0; overflow: hidden;
+}
+#attack-meter-bar .peak {
+  position: absolute; top: 0; bottom: 0; width: 20%; left: 40%;
+  background: rgba(155,188,15,0.15);
+}
+#attack-meter-bar .needle {
+  position: absolute; top: 0; bottom: 0; width: 3px;
+  background: #9bbc0f; transition: none;
+}
+
+#evo-overlay {
+  display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: #fff; z-index: 20; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+}
+#evo-overlay.active { display: flex; }
+#evo-canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+#evo-text { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #333; text-align: center; }
+
+@media (max-width: 480px) {
+  /* 7. Background fills viewport */
+  html, body { padding: 0; margin: 0; background: #2a4068; width: 100%; overflow-x: hidden; }
+
+  /* 1. Full-viewport layout */
+  #device {
+    border-radius: 0; padding: 12px 10px 16px;
+    width: 100%; max-width: 100vw;
+    border-width: 0; box-shadow: none;
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    justify-content: center; gap: 12px;
+  }
+  #screen-bezel { padding: 3px; border-radius: 8px; margin-bottom: 8px; margin-left: -2px; margin-right: -2px; }
+  #screen { border-radius: 6px; padding: 6px; }
+  #canvas-area { height: 120px; }
+  #game-canvas { width: 130px; height: 120px; }
+  #title-bar { height: 28px; }
+  #title-bar .title-text { font-size: 7px; line-height: 28px; }
+  #header { font-size: 6px; }
+  #info-line { font-size: 6px; }
+
+  /* 5. Heart stats — 2-line wrapped layout */
+  #stats-area {
+    flex-wrap: wrap; padding: 3px 6px; gap: 2px 10px;
+    justify-content: flex-start;
+  }
+  .heart-group .label { font-size: 5px; }
+  .heart-group .hearts { font-size: 6px; }
+  .weight-val { font-size: 5px; }
+
+  /* 4. Readable log */
+  #log { font-size: 7px; padding: 5px 8px; color: #0a300a; }
+
+  #screen-bezel { margin-bottom: 0; }
+
+  /* 2. Bigger buttons */
+  #buttons, #buttons-row2 { gap: 8px; padding: 0 6px; }
+  .btn {
+    padding: 16px 6px; font-size: 8px;
+    border-radius: 14px;
+    min-height: 48px;
+  }
+  #buttons-row2 { margin-top: 8px; }
+
+  /* Dev bar */
+  #dev-bar .btn { font-size: 6px !important; padding: 14px !important; min-height: 44px !important; }
+
+  /* Overlays */
+  .menu-grid { gap: 8px; padding: 0 4px; }
+  .menu-tile { padding: 16px 8px; }
+  .menu-tile .tile-icon img { width: 26px; height: 26px; }
+  .menu-tile .tile-label { font-size: 6px; }
+  .menu-tile .tile-sub { font-size: 5px; }
+  .back-btn { padding: 14px; font-size: 7px; min-height: 44px; }
+  .overlay { padding: 8px; }
+  .overlay h3 { font-size: 8px; margin-bottom: 8px; }
+  .detail-row { font-size: 6px; padding: 6px 4px; }
+  #collection-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .dex-entry canvas { width: 48px !important; height: 48px !important; }
+  .dex-entry .dex-name { font-size: 5px; }
+  .dex-entry .dex-stage { font-size: 4px; }
+  #battle-sprites canvas { width: 48px !important; height: 48px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  html, body { background: #2a4068 !important; margin: 0 !important; overflow: hidden !important; }
+  #device {
+    flex-direction: row !important; flex-wrap: nowrap !important;
+    padding: 10px 16px !important;
+    height: 100vh !important; height: 100dvh !important;
+    min-height: 0 !important;
+    width: 100% !important; max-width: 100% !important;
+    gap: 16px !important; justify-content: center !important;
+    align-items: center !important;
+    border-radius: 0 !important; border: 0 !important; box-shadow: none !important;
+  }
+  #title-bar { display: none !important; }
+  #screen-bezel {
+    flex: 0 1 auto !important; min-width: 0 !important;
+    width: 55% !important; max-width: 500px !important;
+    height: 100% !important; max-height: calc(100vh - 20px) !important;
+    margin: 0 !important; border-radius: 8px !important;
+    display: flex !important; flex-direction: column !important;
+    padding: 4px !important;
+  }
+  #screen {
+    flex: 1 !important; border-radius: 6px !important;
+    display: flex !important; flex-direction: column !important;
+  }
+  #canvas-area { flex: 1 !important; height: auto !important; min-height: 80px !important; }
+  #game-canvas { width: 140px !important; height: 130px !important; }
+  #button-area {
+    display: flex !important; flex-direction: column !important;
+    justify-content: center !important;
+    gap: 8px !important; flex-shrink: 0 !important;
+    width: 200px !important;
+    margin-top: 0 !important;
+  }
+  #buttons, #buttons-row2 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important; padding: 0 !important;
+  }
+  #buttons-row2 { margin-top: 2px !important; }
+  .btn {
+    padding: 10px 6px !important; font-size: 6px !important;
+    min-height: 38px !important; border-radius: 12px !important;
+  }
+  #dev-bar {
+    padding: 4px 0 0 !important; margin: 0 !important;
+  }
+  #dev-bar .btn {
+    font-size: 5px !important; padding: 6px !important;
+    min-height: 28px !important;
+  }
+  #header { font-size: 9px !important; }
+  #info-line { font-size: 9px !important; padding: 4px 0 !important; }
+  #log { font-size: 8px !important; padding: 5px 8px !important; }
+  #stats-area { padding: 4px 8px !important; }
+  .heart-group .label { font-size: 7px !important; }
+  .heart-group .hearts { font-size: 8px !important; }
+  .weight-val { font-size: 7px !important; }
+  #landscape-title {
+    display: flex !important;
+    align-items: center; justify-content: center;
+    writing-mode: vertical-rl; text-orientation: mixed;
+    transform: rotate(180deg);
+    font-size: 8px; letter-spacing: 3px;
+    color: rgba(200,220,255,0.35);
+    cursor: pointer; user-select: none;
+    padding: 0 4px; flex-shrink: 0;
+  }
+  #landscape-title:hover { color: rgba(200,220,255,0.55); }
+}
+</style>
+</head>
+<body>
+
+<div id="device">
+  <div id="title-bar" onclick="toggleSettings()">
+    <span class="title-text">DIGIMON</span>
+  </div>
+  <div id="landscape-title" onclick="toggleSettings()">
+    <span>D I G I M O N</span>
+  </div>
+  <div id="screen-bezel">
+  <div id="screen">
+    <div id="header">
+      <span id="name-display" onclick="showStats(event)">Egg</span>
+      <span id="day-display">Day 1</span>
+    </div>
+    <span id="call-indicator">!</span>
+    <div id="canvas-area">
+      <canvas id="game-canvas" width="140" height="130"></canvas>
+    </div>
+    <div id="info-line">---</div>
+    <div id="stats-area">
+      <div class="heart-group"><span class="label">HGR</span><span class="hearts" id="hearts-hunger"></span></div>
+      <div class="heart-group"><span class="label">STR</span><span class="hearts" id="hearts-str"></span></div>
+      <div class="heart-group"><span class="label">EFF</span><span class="hearts" id="hearts-effort"></span></div>
+      <span class="weight-val" id="weight-display"></span>
+    </div>
+    <div id="log">&gt; ...</div>
+
+    <div id="battle-overlay" class="overlay flex-overlay">
+      <div id="battle-title" style="font-size:7px;">BATTLE!</div>
+      <div id="battle-sprites" style="display:flex; align-items:center; justify-content:center; gap:8px; margin:4px 0;">
+        <canvas id="battle-sprite-player" width="48" height="48" style="image-rendering:pixelated; width:48px; height:48px;"></canvas>
+        <span style="font-size:8px;">VS</span>
+        <canvas id="battle-sprite-enemy" width="48" height="48" style="image-rendering:pixelated; width:48px; height:48px;"></canvas>
+      </div>
+      <div id="attack-meter-bar"><div class="peak"></div><div class="needle" id="battle-needle"></div></div>
+      <div id="battle-log" style="font-size:6px; text-align:center; min-height:16px;">Tap to stop!</div>
+      <div id="battle-actions"></div>
+    </div>
+
+    <div id="train-overlay" class="overlay flex-overlay">
+      <div style="font-size:7px;">TRAINING</div>
+      <div id="attack-meter-bar-train" style="width:80%;height:14px;background:rgba(155,188,15,0.2);border:1px solid #9bbc0f;border-radius:2px;position:relative;margin:8px 0;overflow:hidden;">
+        <div class="peak" style="position:absolute;top:0;bottom:0;width:20%;left:40%;background:rgba(155,188,15,0.15);"></div>
+        <div class="needle" id="train-needle" style="position:absolute;top:0;bottom:0;width:3px;background:#9bbc0f;"></div>
+      </div>
+      <div id="train-log" style="font-size:6px; text-align:center; min-height:16px;">Tap to stop!</div>
+      <div id="train-actions"></div>
+    </div>
+
+    <div id="stats-overlay" class="overlay">
+      <h3 onclick="closeOverlay('stats-overlay')" style="cursor:pointer;">STATUS</h3>
+      <div id="stats-detail"></div>
+      <button class="back-btn" onclick="closeOverlay('stats-overlay')">BACK</button>
+    </div>
+
+    <div id="collection-overlay" class="overlay">
+      <h3>DIGIDEX</h3>
+      <div id="collection-counter"></div>
+      <div id="collection-grid"></div>
+      <button class="back-btn" onclick="closeOverlay('collection-overlay')">BACK</button>
+    </div>
+
+    <div id="settings-overlay" class="overlay">
+      <h3>MENU</h3>
+      <div class="menu-grid">
+        <button class="menu-tile" onclick="showCollectionFromMenu()">
+          <span class="tile-icon"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iY3VycmVudENvbG9yIiB2aWV3Qm94PSIwIDAgMjQgMjQiPgogIDxwYXRoIGQ9Ik0yIDNoOXYySDJ6TTAgMTloMTF2Mkgwek0xMyAzaDl2MmgtOXptMCAxNmgxMXYySDEzek0xMSA1aDJ2MThoLTJ6TTAgNWgydjE0SDB6bTIyIDBoMnYxNGgtMnptLTcgMmg1djJoLTV6bTAgNGg1djJoLTV6bTAgNGgydjJoLTJ6Ii8+Cjwvc3ZnPgo="></span>
+          <span class="tile-label">DIGIDEX</span>
+          <span class="tile-sub" id="tile-dex-count">0/43</span>
+        </button>
+        <button class="menu-tile" onclick="toggleMute()">
+          <span class="tile-icon"><img id="tile-sound-img" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iY3VycmVudENvbG9yIiB2aWV3Qm94PSIwIDAgMjQgMjQiPgogIDxwYXRoIGQ9Ik0xMSAyMkg5di0ySDd2LTJoMlY2SDdWNGgyVjJoMnYyMFptOCAwaC02di0yaDZ2MlptMi0yaC0ydi0yaDJ2MlpNNyAxOEg1di0yaDJ2MlptMTAgMGgtNHYtMmg0djJabTYgMGgtMlY2aDJ2MTJaTTUgMTBIM3Y0aDJ2MkgxVjhoNHYyWm0xNCA2aC0yVjhoMnY4Wm0tNC0yaC0ydi00aDJ2NFpNNyA4SDVWNmgydjJabTEwIDBoLTRWNmg0djJabTQtMmgtMlY0aDJ2MlptLTItMmgtNlYyaDZ2MloiLz4KPC9zdmc+Cg=="></span>
+          <span class="tile-label">SOUND</span>
+          <span class="tile-sub" id="tile-sound-state">ON</span>
+        </button>
+        <button class="menu-tile" onclick="toggleDevMode()">
+          <span class="tile-icon"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iY3VycmVudENvbG9yIiB2aWV3Qm94PSIwIDAgMjQgMjQiPgogIDxwYXRoIGQ9Ik04IDZoOHYySDh6bTAgMTRoOHYySDh6TTYgOGgydjEySDZ6bTEwIDBoMnYxMmgtMnpNNCA4aDJ2Mkg0em0xNiAwaC0ydjJoMnpNNCAxOGgydjJINHptMTYgMGgtMnYyaDJ6TTIgMjBoMnYySDJ6bTIwIDBoLTJ2Mmgyek0yIDZoMnYySDJ6bTIwIDBoLTJ2Mmgyek0yIDEzaDR2Mkgyem0yMCAwaC00djJoNHpNNiAyaDJ2Mkg2em0yIDJoMnYySDh6bTYgMGgydjJoLTJ6bTItMmgydjJoLTJ6bS02IDhoNHYyaC00em0wIDRoNHYyaC00eiIvPgo8L3N2Zz4K"></span>
+          <span class="tile-label">DEV</span>
+          <span class="tile-sub" id="tile-dev-state">OFF</span>
+        </button>
+        <button class="menu-tile destructive" onclick="doReset()">
+          <span class="tile-icon"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iY3VycmVudENvbG9yIiB2aWV3Qm94PSIwIDAgMjQgMjQiPgogIDxwYXRoIGQ9Ik0yMCA4SDZ2MmgxNHpNNCAxMGgydjhINHptMiA4aDZ2Mkg2eiIvPgogIDxwYXRoIGQ9Ik0xOCA2aC0ydjZoMnptLTItMmgtMnY4aDJ6bTAgOGgtMnYyaDJ6Ii8+Cjwvc3ZnPgo="></span>
+          <span class="tile-label">NEW EGG</span>
+          <span class="tile-sub">reset</span>
+        </button>
+      </div>
+      <button class="back-btn" onclick="closeOverlay('settings-overlay')">BACK</button>
+    </div>
+
+    <div id="evo-overlay">
+      <canvas id="evo-canvas" width="140" height="130"></canvas>
+      <div id="evo-text"></div>
+    </div>
+  </div>
+  </div>
+
+  <div id="button-area">
+    <div id="dev-bar" style="display:none; padding:0 20px 12px;">
+      <button class="btn" style="width:100%; font-size:6px; padding:8px; margin-bottom:6px; background:linear-gradient(180deg,#5a7090,#3a5070); color:#d0d8e0; border-color:#2a4060;" onclick="devFastForward()">FAST FORWARD</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button class="btn" style="font-size:5px; padding:7px; background:linear-gradient(180deg,#506880,#3a5068); color:#c0c8d0; border-color:#2a4060;" onclick="devRestore()">RESTORE</button>
+        <button class="btn" style="font-size:5px; padding:7px; background:linear-gradient(180deg,#804040,#603030); color:#e0c0c0; border-color:#502020;" onclick="devFullReset()">FULL RESET</button>
+      </div>
+    </div>
+
+    <div id="buttons">
+      <button class="btn" onclick="doFeed('meat')">MEAT</button>
+      <button class="btn" onclick="doFeed('vitamin')">VITAMIN</button>
+      <button class="btn" onclick="doTrain()">TRAIN</button>
+      <button class="btn" onclick="doBattle()">BATTLE</button>
+    </div>
+    <div id="buttons-row2">
+      <button class="btn" id="btn-lights" onclick="doSleep()">LGT OFF</button>
+      <button class="btn" id="btn-cure" onclick="doMedicine()">CURE</button>
+      <button class="btn" onclick="doClean()">CLEAN</button>
+      <button class="btn" id="btn-call" onclick="doCall()">CALL</button>
+    </div>
+    <div id="landscape-menu-btn" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SPRITE ATLAS
+// ═══════════════════════════════════════════════
+const SHEETS = [];
+const SHEET_V1 = new Image(), SHEET_V2 = new Image(), SHEET_V3 = new Image(), SHEET_V4 = new Image(), SHEET_V5 = new Image();
+let sheetsLoaded = 0;
+const totalSheets = 5;
+[SHEET_V1,SHEET_V2,SHEET_V3,SHEET_V4,SHEET_V5].forEach(s => {
+  s.onload = () => { sheetsLoaded++; if (sheetsLoaded >= totalSheets) render(); };
+});
+SHEET_V1.src='sprites-v1.png'; SHEET_V2.src='sprites-v2.png'; SHEET_V3.src='sprites-v3.png';
+SHEET_V4.src='sprites-v4.png'; SHEET_V5.src='sprites-v5.png';
+
+const COL_X = [96,113,130,147,164,181,198,215,232,249,266,283];
+const ROW_Y = [44,61,78,95,112,129,146,163,180,197,214,231,248,265,282,299,316,333,350,367];
+
+const SPRITE_MAP = {
+  // Baby
+  botamon:{sheet:SHEET_V1,row:0}, punimon:{sheet:SHEET_V2,row:0}, poyomon:{sheet:SHEET_V3,row:0},
+  // In-Training
+  koromon:{sheet:SHEET_V1,row:1}, tsunomon:{sheet:SHEET_V2,row:1}, tokomon:{sheet:SHEET_V3,row:1},
+  // Rookie
+  agumon:{sheet:SHEET_V1,row:2}, gabumon:{sheet:SHEET_V2,row:2},
+  patamon:{sheet:SHEET_V3,row:2}, gazimon:{sheet:SHEET_V5,row:2},
+  // Champion
+  greymon:{sheet:SHEET_V1,row:4}, tyrannomon:{sheet:SHEET_V1,row:5},
+  devimon:{sheet:SHEET_V1,row:6}, meramon:{sheet:SHEET_V1,row:7},
+  seadramon:{sheet:SHEET_V1,row:8}, numemon:{sheet:SHEET_V1,row:10},
+  garurumon:{sheet:SHEET_V2,row:5}, angemon:{sheet:SHEET_V2,row:6},
+  birdramon:{sheet:SHEET_V2,row:8}, kabuterimon:{sheet:SHEET_V2,row:4},
+  ogremon:{sheet:SHEET_V3,row:6}, leomon:{sheet:SHEET_V4,row:6},
+  kuwagamon:{sheet:SHEET_V4,row:7}, darktyrannomon:{sheet:SHEET_V5,row:4},
+  // Ultimate
+  metalgreymon:{sheet:SHEET_V1,row:11}, monzaemon:{sheet:SHEET_V1,row:13},
+  skullgreymon:{sheet:SHEET_V2,row:11}, vademon:{sheet:SHEET_V2,row:13},
+  andromon:{sheet:SHEET_V3,row:11}, etemon:{sheet:SHEET_V3,row:13},
+  metaltyrannomon:{sheet:SHEET_V5,row:11}, megadramon:{sheet:SHEET_V4,row:12},
+  picolomon:{sheet:SHEET_V4,row:13},
+  // Mega
+  blitzgreymon:{sheet:SHEET_V1,row:14}, omegamonalters:{sheet:SHEET_V1,row:17},
+  cresgarurumon:{sheet:SHEET_V2,row:15}, ebemon:{sheet:SHEET_V2,row:16},
+  hiandromon:{sheet:SHEET_V3,row:15}, bancholeomon:{sheet:SHEET_V3,row:17},
+  millenniumon:{sheet:SHEET_V3,row:19},
+  darkdramon:{sheet:SHEET_V4,row:14}, chaosdramon:{sheet:SHEET_V4,row:17},
+  machinedramon:{sheet:SHEET_V5,row:14},
+};
+
+function getSpriteFrame(speciesKey, frameType) {
+  const map = SPRITE_MAP[speciesKey];
+  if (!map) return null;
+  const colIdx = {idle1:0,idle2:1,eat1:2,eat2:3,sleep1:4,sleep2:5,sleep:4,
+    refuse:6,happy:7,angry:8,hurt:9,sad:10,attack:11}[frameType] || 0;
+  return { sheet:map.sheet, sx:COL_X[colIdx], sy:ROW_Y[map.row], sw:16, sh:16 };
+}
+
+// ═══════════════════════════════════════════════
+// SOUND ENGINE
+// ═══════════════════════════════════════════════
+let audioCtx = null;
+let muted = localStorage.getItem('digimon_muted') === 'true';
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function beep(freq, dur, type='square') {
+  if (muted) return;
+  try {
+    const c = getAudio(), o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = 0.08;
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+  } catch(e) {}
+}
+function sfxFeed() { beep(523,0.1); setTimeout(()=>beep(659,0.1),100); }
+function sfxTrain() { beep(330,0.08); setTimeout(()=>beep(440,0.08),80); setTimeout(()=>beep(550,0.12),160); }
+function sfxBattleHit() { beep(200,0.15,'sawtooth'); }
+function sfxWin() { beep(523,0.1); setTimeout(()=>beep(659,0.1),120); setTimeout(()=>beep(784,0.2),240); }
+function sfxLose() { beep(330,0.15); setTimeout(()=>beep(262,0.25),150); }
+function sfxEvolve() { [523,587,659,698,784,880,988,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.12),i*80)); }
+function sfxHatch() { beep(440,0.08); setTimeout(()=>beep(554,0.08),100); setTimeout(()=>beep(659,0.15),200); }
+function sfxClean() { beep(880,0.05); setTimeout(()=>beep(1100,0.05),60); }
+function sfxCall() { beep(660,0.1); setTimeout(()=>beep(660,0.1),200); setTimeout(()=>beep(880,0.15),400); }
+function sfxCure() { beep(440,0.1); setTimeout(()=>beep(660,0.15),120); }
+function sfxDeath() { [440,392,349,330,294,262].forEach((f,i)=>setTimeout(()=>beep(f,0.2),i*150)); }
+
+function toggleMute() {
+  muted = !muted;
+  localStorage.setItem('digimon_muted', muted);
+  updateSettingsTiles();
+}
+
+// ═══════════════════════════════════════════════
+// GAME SPEED & DEV MODE
+// ═══════════════════════════════════════════════
+let devMode = localStorage.getItem('digimon_dev') === 'true';
+let preDevSnapshot = null;
+
+function toggleDevMode() {
+  devMode = !devMode;
+  localStorage.setItem('digimon_dev', devMode);
+  if (devMode) {
+    preDevSnapshot = JSON.stringify(state);
+    localStorage.setItem('digimon_predev', preDevSnapshot);
+  }
+  updateSettingsTiles();
+  updateDevBar();
+}
+
+function updateDevBar() {
+  document.getElementById('dev-bar').style.display = devMode ? 'block' : 'none';
+}
+
+function getGameMinsPerTick() { return 0.25; }
+
+function devRestore() {
+  const snap = localStorage.getItem('digimon_predev') || preDevSnapshot;
+  if (!snap) { setLog('No pre-dev state saved!'); return; }
+  if (!confirm('Restore to the state before dev mode was turned on?')) return;
+  try {
+    state = { ...DEFAULT_STATE, collection: [], ...JSON.parse(snap) };
+    devMode = false;
+    localStorage.setItem('digimon_dev', false);
+    updateDevBar();
+    updateSettingsTiles();
+    saveGame(); updateUI(); render();
+    setLog('Restored pre-dev state!');
+  } catch(e) { setLog('Restore failed!'); }
+}
+
+function devFullReset() {
+  if (!confirm('FULL RESET: Erase everything including Digidex?')) return;
+  localStorage.clear();
+  state = { ...DEFAULT_STATE, collection: [] };
+  devMode = false;
+  preDevSnapshot = null;
+  inBattle = false; inTraining = false; battleState = null;
+  updateDevBar();
+  updateSettingsTiles();
+  saveGame(); updateUI(); render();
+  setLog('Full reset complete.');
+}
+
+function devFastForward() {
+  if (!state.alive || !state.hatched) return;
+  const current = state.species;
+  const nextEvo = EVOLUTIONS.find(e => e.from === current);
+  if (!nextEvo) { setLog('No further evolution!'); return; }
+  state.age = nextEvo.minAge;
+  state.effort = 4;
+  state.wins = 30;
+  state.careMistakes = 0;
+  state.hungerHearts = getMaxHearts();
+  state.strengthHearts = getMaxHearts();
+  checkEvolution();
+  saveGame(); updateUI();
+  setLog('Fast forwarded!');
+}
+
+// ═══════════════════════════════════════════════
+// DIGIMON DATABASE
+// ═══════════════════════════════════════════════
+const DIGIMON = {
+  egg:              {name:'Digi-Egg',stage:'egg',type:null,power:0,sprite:'egg'},
+  // Baby
+  botamon:          {name:'Botamon',stage:'baby',type:'data',power:4,sprite:'botamon'},
+  punimon:          {name:'Punimon',stage:'baby',type:'data',power:4,sprite:'punimon'},
+  poyomon:          {name:'Poyomon',stage:'baby',type:'data',power:4,sprite:'poyomon'},
+  // In-Training
+  koromon:          {name:'Koromon',stage:'intraining',type:'data',power:8,sprite:'koromon'},
+  tsunomon:         {name:'Tsunomon',stage:'intraining',type:'data',power:8,sprite:'tsunomon'},
+  tokomon:          {name:'Tokomon',stage:'intraining',type:'data',power:8,sprite:'tokomon'},
+  // Rookie
+  agumon:           {name:'Agumon',stage:'rookie',type:'vaccine',power:20,sprite:'agumon'},
+  gabumon:          {name:'Gabumon',stage:'rookie',type:'data',power:20,sprite:'gabumon'},
+  patamon:          {name:'Patamon',stage:'rookie',type:'data',power:18,sprite:'patamon'},
+  gazimon:          {name:'Gazimon',stage:'rookie',type:'virus',power:22,sprite:'gazimon'},
+  // Champion
+  greymon:          {name:'Greymon',stage:'champion',type:'vaccine',power:42,sprite:'greymon'},
+  tyrannomon:       {name:'Tyrannomon',stage:'champion',type:'data',power:38,sprite:'tyrannomon'},
+  meramon:          {name:'Meramon',stage:'champion',type:'data',power:38,sprite:'meramon'},
+  seadramon:        {name:'Seadramon',stage:'champion',type:'data',power:36,sprite:'seadramon'},
+  numemon:          {name:'Numemon',stage:'champion',type:'virus',power:24,sprite:'numemon'},
+  garurumon:        {name:'Garurumon',stage:'champion',type:'vaccine',power:42,sprite:'garurumon'},
+  devimon:          {name:'Devimon',stage:'champion',type:'virus',power:40,sprite:'devimon'},
+  ogremon:          {name:'Ogremon',stage:'champion',type:'virus',power:38,sprite:'ogremon'},
+  angemon:          {name:'Angemon',stage:'champion',type:'vaccine',power:44,sprite:'angemon'},
+  leomon:           {name:'Leomon',stage:'champion',type:'vaccine',power:40,sprite:'leomon'},
+  birdramon:        {name:'Birdramon',stage:'champion',type:'data',power:36,sprite:'birdramon'},
+  kabuterimon:      {name:'Kabuterimon',stage:'champion',type:'data',power:38,sprite:'kabuterimon'},
+  kuwagamon:        {name:'Kuwagamon',stage:'champion',type:'virus',power:36,sprite:'kuwagamon'},
+  darktyrannomon:   {name:'DarkTyrannomon',stage:'champion',type:'virus',power:40,sprite:'darktyrannomon'},
+  // Ultimate
+  metalgreymon:     {name:'MetalGreymon',stage:'ultimate',type:'vaccine',power:72,sprite:'metalgreymon'},
+  skullgreymon:     {name:'SkullGreymon',stage:'ultimate',type:'virus',power:68,sprite:'skullgreymon'},
+  andromon:         {name:'Andromon',stage:'ultimate',type:'vaccine',power:66,sprite:'andromon'},
+  vademon:          {name:'Vademon',stage:'ultimate',type:'virus',power:58,sprite:'vademon'},
+  monzaemon:        {name:'Monzaemon',stage:'ultimate',type:'data',power:56,sprite:'monzaemon'},
+  etemon:           {name:'Etemon',stage:'ultimate',type:'virus',power:62,sprite:'etemon'},
+  metaltyrannomon:  {name:'MetalTyrannomon',stage:'ultimate',type:'virus',power:66,sprite:'metaltyrannomon'},
+  megadramon:       {name:'Megadramon',stage:'ultimate',type:'virus',power:70,sprite:'megadramon'},
+  picolomon:        {name:'Picolomon',stage:'ultimate',type:'data',power:64,sprite:'picolomon'},
+  // Mega
+  blitzgreymon:     {name:'BlitzGreymon',stage:'mega',type:'vaccine',power:125,sprite:'blitzgreymon'},
+  cresgarurumon:    {name:'CresGarurumon',stage:'mega',type:'data',power:120,sprite:'cresgarurumon'},
+  ebemon:           {name:'Ebemon',stage:'mega',type:'virus',power:110,sprite:'ebemon'},
+  machinedramon:    {name:'Machinedramon',stage:'mega',type:'virus',power:130,sprite:'machinedramon'},
+  hiandromon:       {name:'HiAndromon',stage:'mega',type:'vaccine',power:115,sprite:'hiandromon'},
+  darkdramon:       {name:'Darkdramon',stage:'mega',type:'virus',power:125,sprite:'darkdramon'},
+  bancholeomon:     {name:'BanchoLeomon',stage:'mega',type:'vaccine',power:120,sprite:'bancholeomon'},
+  chaosdramon:      {name:'Chaosdramon',stage:'mega',type:'virus',power:130,sprite:'chaosdramon'},
+  millenniumon:     {name:'Millenniumon',stage:'mega',type:'virus',power:128,sprite:'millenniumon'},
+  omegamonalters:   {name:'Omegamon Alter-S',stage:'mega',type:'vaccine',power:130,sprite:'omegamonalters'},
+};
+
+const EVOLUTIONS = [
+  // Egg → Baby (auto)
+  {from:'egg',to:'botamon',minAge:1,conditions:()=>state.eggType===0||state.eggType==null},
+  {from:'egg',to:'punimon',minAge:1,conditions:()=>state.eggType===1},
+  {from:'egg',to:'poyomon',minAge:1,conditions:()=>state.eggType===2},
+  // Baby → In-Training (auto at 10)
+  {from:'botamon',to:'koromon',minAge:10,conditions:()=>true},
+  {from:'punimon',to:'tsunomon',minAge:10,conditions:()=>true},
+  {from:'poyomon',to:'tokomon',minAge:10,conditions:()=>true},
+  // In-Training → Rookie (720): effort + care
+  {from:'koromon',to:'agumon',minAge:720,conditions:s=>s.careMistakes<=2&&s.effort>=2},
+  {from:'koromon',to:'gazimon',minAge:720,conditions:()=>true},
+  {from:'tsunomon',to:'gabumon',minAge:720,conditions:s=>s.careMistakes<=2&&s.effort>=2},
+  {from:'tsunomon',to:'gazimon',minAge:720,conditions:()=>true},
+  {from:'tokomon',to:'patamon',minAge:720,conditions:s=>s.careMistakes<=2&&s.effort>=2},
+  {from:'tokomon',to:'gazimon',minAge:720,conditions:()=>true},
+  // Rookie → Champion (1440): effort + care
+  {from:'agumon',to:'greymon',minAge:1440,conditions:s=>s.effort>=3&&s.careMistakes<=3},
+  {from:'agumon',to:'tyrannomon',minAge:1440,conditions:s=>s.effort>=2},
+  {from:'agumon',to:'meramon',minAge:1440,conditions:s=>s.effort>=1},
+  {from:'agumon',to:'numemon',minAge:1440,conditions:()=>true},
+  {from:'gabumon',to:'garurumon',minAge:1440,conditions:s=>s.effort>=3&&s.careMistakes<=3},
+  {from:'gabumon',to:'devimon',minAge:1440,conditions:s=>s.effort>=2},
+  {from:'gabumon',to:'ogremon',minAge:1440,conditions:s=>s.effort>=1},
+  {from:'gabumon',to:'numemon',minAge:1440,conditions:()=>true},
+  {from:'patamon',to:'angemon',minAge:1440,conditions:s=>s.effort>=3&&s.careMistakes<=3},
+  {from:'patamon',to:'leomon',minAge:1440,conditions:s=>s.effort>=2},
+  {from:'patamon',to:'birdramon',minAge:1440,conditions:s=>s.effort>=1},
+  {from:'patamon',to:'numemon',minAge:1440,conditions:()=>true},
+  {from:'gazimon',to:'darktyrannomon',minAge:1440,conditions:s=>s.effort>=2&&s.careMistakes<=4},
+  {from:'gazimon',to:'kuwagamon',minAge:1440,conditions:s=>s.effort>=1},
+  {from:'gazimon',to:'numemon',minAge:1440,conditions:()=>true},
+  // Champion → Ultimate (1920): wins + care
+  {from:'greymon',to:'metalgreymon',minAge:1920,conditions:s=>s.wins>=8&&s.careMistakes<=5},
+  {from:'greymon',to:'skullgreymon',minAge:1920,conditions:()=>true},
+  {from:'tyrannomon',to:'metaltyrannomon',minAge:1920,conditions:s=>s.wins>=6},
+  {from:'tyrannomon',to:'andromon',minAge:1920,conditions:()=>true},
+  {from:'meramon',to:'metalgreymon',minAge:1920,conditions:s=>s.wins>=6},
+  {from:'meramon',to:'etemon',minAge:1920,conditions:()=>true},
+  {from:'seadramon',to:'megadramon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'seadramon',to:'etemon',minAge:1920,conditions:()=>true},
+  {from:'garurumon',to:'skullgreymon',minAge:1920,conditions:s=>s.wins>=8&&s.careMistakes<=5},
+  {from:'garurumon',to:'monzaemon',minAge:1920,conditions:()=>true},
+  {from:'devimon',to:'skullgreymon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'devimon',to:'vademon',minAge:1920,conditions:()=>true},
+  {from:'ogremon',to:'etemon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'ogremon',to:'metaltyrannomon',minAge:1920,conditions:()=>true},
+  {from:'angemon',to:'picolomon',minAge:1920,conditions:s=>s.wins>=8&&s.careMistakes<=3},
+  {from:'angemon',to:'andromon',minAge:1920,conditions:()=>true},
+  {from:'leomon',to:'andromon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'leomon',to:'monzaemon',minAge:1920,conditions:()=>true},
+  {from:'birdramon',to:'picolomon',minAge:1920,conditions:s=>s.wins>=6&&s.careMistakes<=3},
+  {from:'birdramon',to:'etemon',minAge:1920,conditions:()=>true},
+  {from:'kabuterimon',to:'andromon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'kabuterimon',to:'metaltyrannomon',minAge:1920,conditions:()=>true},
+  {from:'darktyrannomon',to:'metaltyrannomon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'darktyrannomon',to:'megadramon',minAge:1920,conditions:()=>true},
+  {from:'kuwagamon',to:'megadramon',minAge:1920,conditions:s=>s.wins>=5},
+  {from:'kuwagamon',to:'vademon',minAge:1920,conditions:()=>true},
+  {from:'numemon',to:'vademon',minAge:1920,conditions:s=>s.wins>=3},
+  {from:'numemon',to:'monzaemon',minAge:1920,conditions:()=>true},
+  // Ultimate → Mega (2400): wins + care
+  {from:'metalgreymon',to:'blitzgreymon',minAge:2400,conditions:s=>s.wins>=15&&s.careMistakes<=6},
+  {from:'metalgreymon',to:'machinedramon',minAge:2400,conditions:()=>true},
+  {from:'skullgreymon',to:'blitzgreymon',minAge:2400,conditions:s=>s.wins>=12},
+  {from:'skullgreymon',to:'darkdramon',minAge:2400,conditions:()=>true},
+  {from:'andromon',to:'hiandromon',minAge:2400,conditions:s=>s.wins>=12&&s.careMistakes<=5},
+  {from:'andromon',to:'machinedramon',minAge:2400,conditions:()=>true},
+  {from:'vademon',to:'ebemon',minAge:2400,conditions:s=>s.wins>=10},
+  {from:'vademon',to:'cresgarurumon',minAge:2400,conditions:()=>true},
+  {from:'monzaemon',to:'cresgarurumon',minAge:2400,conditions:s=>s.wins>=8},
+  {from:'monzaemon',to:'bancholeomon',minAge:2400,conditions:()=>true},
+  {from:'etemon',to:'bancholeomon',minAge:2400,conditions:s=>s.wins>=10},
+  {from:'etemon',to:'ebemon',minAge:2400,conditions:()=>true},
+  {from:'metaltyrannomon',to:'machinedramon',minAge:2400,conditions:s=>s.wins>=10},
+  {from:'metaltyrannomon',to:'darkdramon',minAge:2400,conditions:()=>true},
+  {from:'megadramon',to:'chaosdramon',minAge:2400,conditions:s=>s.wins>=12},
+  {from:'megadramon',to:'machinedramon',minAge:2400,conditions:()=>true},
+  {from:'picolomon',to:'omegamonalters',minAge:2400,conditions:s=>s.wins>=20&&s.careMistakes===0},
+  {from:'picolomon',to:'hiandromon',minAge:2400,conditions:()=>true},
+];
+
+const OPPONENTS = {
+  rookie:['agumon','gabumon','patamon','gazimon'],
+  champion:['greymon','tyrannomon','meramon','seadramon','garurumon','devimon','ogremon','angemon','leomon','birdramon','kabuterimon','kuwagamon','darktyrannomon','numemon'],
+  ultimate:['metalgreymon','skullgreymon','andromon','vademon','monzaemon','etemon','metaltyrannomon','megadramon','picolomon'],
+  mega:['blitzgreymon','cresgarurumon','ebemon','machinedramon','hiandromon','darkdramon','bancholeomon','chaosdramon','millenniumon','omegamonalters'],
+};
+
+const DEX_ORDER = [
+  'botamon','punimon','poyomon','koromon','tsunomon','tokomon',
+  'agumon','gabumon','patamon','gazimon',
+  'greymon','tyrannomon','meramon','seadramon','garurumon','devimon','ogremon','angemon','leomon','birdramon','kabuterimon','kuwagamon','darktyrannomon','numemon',
+  'metalgreymon','skullgreymon','andromon','vademon','monzaemon','etemon','metaltyrannomon','megadramon','picolomon',
+  'blitzgreymon','cresgarurumon','ebemon','machinedramon','hiandromon','darkdramon','bancholeomon','chaosdramon','millenniumon','omegamonalters',
+];
+const STAGE_NAMES = {egg:'Egg',baby:'Baby',intraining:'In-Training',rookie:'Rookie',champion:'Champion',ultimate:'Ultimate',mega:'Mega'};
+const STAGE_MAX_HEARTS = {egg:0,baby:2,intraining:2,rookie:3,champion:4,ultimate:5,mega:6};
+
+function getMaxHearts() {
+  const digi = DIGIMON[state.species];
+  return STAGE_MAX_HEARTS[digi ? digi.stage : 'egg'] || 2;
+}
+
+// ═══════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════
+const DEFAULT_STATE = {
+  species:'egg', eggType:null, hungerHearts:2, strengthHearts:0, effort:0,
+  trainCount:0, weight:10, age:0, wins:0, losses:0,
+  careMistakes:0, sickCount:0, injuryCount:0,
+  poop:0, sick:false, injured:false, sickSince:0,
+  sleeping:false, alive:true, hatched:false,
+  lastSave:Date.now(), dayStartTime:Date.now(),
+  totalRealSeconds:0, collection:[], calling:false,
+};
+
+let state = {...DEFAULT_STATE, collection:[]};
+let animFrame = 0;
+let inBattle = false;
+let inTraining = false;
+let battleState = null;
+let callTimer = null;
+let meterAnim = null;
+let meterPos = 0;
+
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const evoCanvas = document.getElementById('evo-canvas');
+const evoCtx = evoCanvas.getContext('2d');
+evoCtx.imageSmoothingEnabled = false;
+
+// ═══════════════════════════════════════════════
+// HEARTS RENDERING
+// ═══════════════════════════════════════════════
+function heartsStr(val, max) {
+  const rounded = Math.round(val * 2) / 2;
+  let s = '';
+  for (let i = 0; i < max; i++) {
+    if (rounded >= i + 1) s += '♥';
+    else if (rounded >= i + 0.5) s += '♡';
+    else s += '·';
+  }
+  return s;
+}
+
+// ═══════════════════════════════════════════════
+// COLLECTION
+// ═══════════════════════════════════════════════
+function addToCollection(key) {
+  if (key === 'egg') return;
+  if (!state.collection) state.collection = [];
+  if (!state.collection.includes(key)) { state.collection.push(key); saveGame(); }
+}
+
+function showCollectionFromMenu() {
+  closeOverlay('settings-overlay');
+  showCollection();
+}
+
+function showCollection() {
+  const grid = document.getElementById('collection-grid');
+  grid.innerHTML = '';
+  const discovered = state.collection || [];
+  document.getElementById('collection-counter').textContent = `Discovered: ${discovered.length} / ${DEX_ORDER.length}`;
+  DEX_ORDER.forEach(key => {
+    const digi = DIGIMON[key];
+    const found = discovered.includes(key);
+    const entry = document.createElement('div');
+    entry.className = 'dex-entry ' + (found ? 'discovered' : 'undiscovered');
+    const mc = document.createElement('canvas');
+    mc.width = 64; mc.height = 64; mc.style.width = '56px'; mc.style.height = '56px';
+    const mCtx = mc.getContext('2d');
+    mCtx.imageSmoothingEnabled = false;
+    if (found && SPRITE_MAP[key]) {
+      const f = getSpriteFrame(key, 'idle1');
+      if (f && f.sheet.complete) {
+        const clean = getCleanSprite(f.sheet, f.sx, f.sy, 16, 16);
+        mCtx.drawImage(clean, 0, 0, 16, 16, 0, 0, 64, 64);
+      }
+    } else {
+      mCtx.fillStyle = 'rgba(15,56,15,0.15)';
+      mCtx.font = '24px sans-serif'; mCtx.textAlign = 'center';
+      mCtx.fillText('?', 32, 40);
+    }
+    const nm = document.createElement('div'); nm.className = 'dex-name';
+    nm.textContent = found ? digi.name : '???';
+    const st = document.createElement('div'); st.className = 'dex-stage';
+    st.textContent = found ? STAGE_NAMES[digi.stage] : '';
+    entry.appendChild(mc); entry.appendChild(nm); entry.appendChild(st);
+    grid.appendChild(entry);
+  });
+  document.getElementById('collection-overlay').classList.add('active');
+}
+
+// ═══════════════════════════════════════════════
+// OVERLAYS & SETTINGS
+// ═══════════════════════════════════════════════
+function closeOverlay(id) { document.getElementById(id).classList.remove('active'); }
+
+function dismissMenus() {
+  const ids = ['stats-overlay','settings-overlay','collection-overlay'];
+  let wasOpen = false;
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el.classList.contains('active')) { el.classList.remove('active'); wasOpen = true; }
+  });
+  return wasOpen;
+}
+
+function toggleSettings() {
+  if (inBattle || inTraining) return;
+  updateSettingsTiles();
+  document.getElementById('settings-overlay').classList.toggle('active');
+}
+
+function updateSettingsTiles() {
+  const disc = (state.collection || []).length;
+  document.getElementById('tile-dex-count').textContent = `${disc}/${DEX_ORDER.length}`;
+  const soundOn = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iY3VycmVudENvbG9yIiB2aWV3Qm94PSIwIDAgMjQgMjQiPgogIDxwYXRoIGQ9Ik0xMSAyMkg5di0ySDd2LTJoMlY2SDdWNGgyVjJoMnYyMFptOCAwaC02di0yaDZ2MlptMi0yaC0ydi0yaDJ2MlpNNyAxOEg1di0yaDJ2MlptMTAgMGgtNHYtMmg0djJabTYgMGgtMlY2aDJ2MTJaTTUgMTBIM3Y0aDJ2MkgxVjhoNHYyWm0xNCA2aC0yVjhoMnY4Wm0tNC0yaC0ydi00aDJ2NFpNNyA4SDVWNmgydjJabTEwIDBoLTRWNmg0djJabTQtMmgtMlY0aDJ2MlptLTItMmgtNlYyaDZ2MloiLz4KPC9zdmc+Cg==';
+  const soundOff = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgZmlsbD0iY3VycmVudENvbG9yIiB2aWV3Qm94PSIwIDAgMjQgMjQiPgogIDxwYXRoIGQ9Ik0xNSAyMmgtMnYtMmgtMnYtMmgyVjZoLTJWNGgyVjJoMnYyMFptLTQtNEg5di0yaDJ2MlpNOSA4djJIN3Y0aDJ2Mkg1VjhoNFptMTAgNmgtMnYtNGgydjRabS04LTZIOVY2aDJ2MloiLz4KPC9zdmc+Cg==';
+  document.getElementById('tile-sound-img').src = muted ? soundOff : soundOn;
+  document.getElementById('tile-sound-state').textContent = muted ? 'OFF' : 'ON';
+  document.getElementById('tile-dev-state').textContent = devMode ? 'ON' : 'OFF';
+}
+
+// ═══════════════════════════════════════════════
+// SAVE / LOAD
+// ═══════════════════════════════════════════════
+function saveGame() {
+  state.lastSave = Date.now();
+  localStorage.setItem('digimon_save', JSON.stringify(state));
+}
+
+function loadGame() {
+  const raw = localStorage.getItem('digimon_save');
+  if (!raw) return false;
+  try {
+    const saved = JSON.parse(raw);
+    state = {...DEFAULT_STATE, collection:[], ...saved};
+    if (!state.collection) state.collection = [];
+    const elapsed = (Date.now() - state.lastSave) / 1000;
+    const capSec = Math.min(elapsed, 3600);
+    state.totalRealSeconds += elapsed;
+    const gameMins = capSec * getGameMinsPerTick() / 3;
+    state.age += gameMins;
+    if (state.alive && state.hatched) {
+      const hungerLoss = gameMins * 0.005;
+      state.hungerHearts = Math.max(0, state.hungerHearts - hungerLoss);
+      if (state.hungerHearts <= 0) state.careMistakes += Math.floor(gameMins / 60);
+    }
+    state.calling = false;
+    return true;
+  } catch(e) { return false; }
+}
+
+// ═══════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════
+const _spriteCache = {};
+let _canReadPixels = null;
+
+function getCleanSprite(sheet, sx, sy, sw, sh) {
+  const k = `${sheet.src}_${sx}_${sy}`;
+  if (_spriteCache[k]) return _spriteCache[k];
+  const off = document.createElement('canvas');
+  off.width = sw; off.height = sh;
+  const oc = off.getContext('2d');
+  oc.drawImage(sheet, sx, sy, sw, sh, 0, 0, sw, sh);
+  try {
+    if (_canReadPixels === false) throw 'skip';
+    const id = oc.getImageData(0, 0, sw, sh);
+    _canReadPixels = true;
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4)
+      if (d[i]>200 && d[i+1]<50 && d[i+2]>200) d[i+3] = 0;
+    oc.putImageData(id, 0, 0);
+  } catch(e) { _canReadPixels = false; }
+  _spriteCache[k] = off;
+  return off;
+}
+
+function drawAtlasSprite(context, speciesKey, frameType, dx, dy, scale) {
+  const f = getSpriteFrame(speciesKey, frameType);
+  if (!f || !f.sheet.complete) return;
+  const clean = getCleanSprite(f.sheet, f.sx, f.sy, f.sw, f.sh);
+  context.drawImage(clean, 0, 0, f.sw, f.sh, dx, dy, f.sw * scale, f.sh * scale);
+}
+
+function drawPoop(context, x, y) {
+  const s = 4, c1 = '#5a2810', c2 = '#7a4820', outline = '#0f380f';
+  // Outline (1px border around each block)
+  context.fillStyle = outline;
+  context.fillRect(x+3*s-1,y-1,s+2,s+2);
+  context.fillRect(x+2*s-1,y+s-1,2*s+2,s+2);
+  context.fillRect(x+s-1,y+2*s-1,4*s+2,s+2);
+  context.fillRect(x-1,y+3*s-1,6*s+2,s+2);
+  context.fillRect(x-1,y+4*s-1,7*s+2,s+2);
+  context.fillRect(x-1,y+5*s-1,7*s+2,s+2);
+  context.fillRect(x+s-1,y+6*s-1,5*s+2,s+2);
+  // Fill
+  context.fillStyle = c1;
+  context.fillRect(x+3*s,y,s,s); context.fillRect(x+2*s,y+s,2*s,s);
+  context.fillRect(x+s,y+2*s,4*s,s); context.fillRect(x,y+3*s,6*s,s);
+  context.fillRect(x,y+4*s,7*s,s); context.fillRect(x,y+5*s,7*s,s);
+  context.fillRect(x+s,y+6*s,5*s,s);
+  // Highlight
+  context.fillStyle = c2;
+  context.fillRect(x+3*s,y+3*s,2*s,s); context.fillRect(x+2*s,y+4*s,2*s,s);
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  if (sheetsLoaded < totalSheets) return;
+
+  if (!state.alive) {
+    ctx.fillStyle = '#0f380f'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center';
+    ctx.fillText('R.I.P.', 70, 45);
+    ctx.font = '6px "Press Start 2P"';
+    ctx.fillText(DIGIMON[state.species].name, 70, 60);
+    ctx.fillText('Tap DIGIMON title', 70, 80);
+    ctx.fillText('for a new egg', 70, 92);
+    return;
+  }
+
+  const key = state.species;
+  if (key === 'egg') {
+    ctx.fillStyle = '#0f380f'; ctx.font = '48px serif'; ctx.textAlign = 'center';
+    ctx.fillText('🥚', 70 + Math.sin(Date.now()/300)*3, 78);
+    return;
+  }
+
+  const scale = 7, sw = 16*scale;
+  const ox = (canvas.width - sw) / 2, oy = (canvas.height - sw) / 2 - 4;
+
+  if (state.sleeping) ctx.globalAlpha = 0.5;
+
+  if (state.sick || state.injured) {
+    ctx.save();
+    ctx.translate(ox+sw/2, oy+sw/2);
+    ctx.rotate(Math.sin(Date.now()/200)*0.1);
+    ctx.translate(-(ox+sw/2), -(oy+sw/2));
+  }
+
+  let frameType;
+  if (state.sleeping) frameType = (animFrame%2===0) ? 'sleep1' : 'sleep2';
+  else if (state.sick || state.injured) frameType = (animFrame%2===0) ? 'hurt' : 'sad';
+  else if (state.hungerHearts <= 1) frameType = (animFrame%2===0) ? 'idle1' : 'angry';
+  else frameType = (animFrame%2===0) ? 'idle1' : 'idle2';
+
+  drawAtlasSprite(ctx, key, frameType, ox, oy, scale);
+
+  if (state.sick || state.injured) ctx.restore();
+  ctx.globalAlpha = 1;
+
+  if (state.poop > 0) {
+    for (let i = 0; i < Math.min(state.poop, 4); i++)
+      drawPoop(ctx, canvas.width - 34 - i * 24, canvas.height - 30);
+  }
+
+  if (state.sleeping) {
+    ctx.fillStyle = '#9bbc0f'; ctx.textAlign = 'left';
+    const zOff = Math.sin(Date.now()/400)*4;
+    ctx.font = '12px "Press Start 2P"'; ctx.fillText('Z', canvas.width/2+20, 20+zOff);
+    ctx.font = '8px "Press Start 2P"'; ctx.fillText('z', canvas.width/2+36, 12+zOff);
+    ctx.textAlign = 'start';
+  }
+}
+
+function updateUI() {
+  const digi = DIGIMON[state.species];
+  document.getElementById('name-display').textContent = state.alive ? digi.name : digi.name + ' \u271D';
+  const realDays = Math.floor(state.totalRealSeconds / 86400) + 1;
+  document.getElementById('day-display').textContent = `Day ${realDays}`;
+  document.getElementById('screen').classList.toggle('night', state.sleeping);
+  document.getElementById('call-indicator').classList.toggle('active', !!state.calling);
+
+  const maxH = state.hatched ? getMaxHearts() : 0;
+  document.getElementById('hearts-hunger').textContent = heartsStr(state.hungerHearts, maxH);
+  document.getElementById('hearts-str').textContent = heartsStr(state.strengthHearts, maxH);
+  document.getElementById('hearts-effort').textContent = heartsStr(state.effort, 4);
+  document.getElementById('weight-display').textContent = `${Math.floor(state.weight)}G`;
+
+  const info = document.getElementById('info-line');
+  if (!state.alive) info.textContent = 'Returned to Digital World...';
+  else if (state.species === 'egg') info.textContent = 'The egg is stirring...';
+  else if (state.sick) info.textContent = `${digi.name} is sick!`;
+  else if (state.injured) info.textContent = `${digi.name} is injured!`;
+  else if (state.sleeping) info.textContent = `${digi.name} is sleeping...`;
+  else if (state.calling) info.textContent = `${digi.name} is calling!`;
+  else if (state.hungerHearts <= 0.5) info.textContent = `${digi.name} is starving!`;
+  else if (state.poop >= 3) info.textContent = 'It\'s messy! Clean up!';
+  else {
+    const msgs = [`${digi.name} looks happy!`,`${digi.name} is ready!`,`${digi.name} wants to play!`,`${digi.name} is doing well.`];
+    info.textContent = msgs[Math.floor(state.age/30)%msgs.length];
+  }
+
+  document.getElementById('btn-lights').textContent = state.sleeping ? 'LGT ON' : 'LGT OFF';
+  document.getElementById('btn-cure').classList.toggle('dim', !state.sick && !state.injured);
+  document.getElementById('btn-call').classList.toggle('glow', !!state.calling);
+}
+
+// ═══════════════════════════════════════════════
+// GAME TICK
+// ═══════════════════════════════════════════════
+function gameTick() {
+  if (!state.alive || inBattle || inTraining) return;
+  const gm = getGameMinsPerTick();
+  state.age += gm;
+  state.totalRealSeconds += 3;
+
+  if (!state.hatched) {
+    if (state.age >= 1) hatchEgg();
+    saveGame(); updateUI(); return;
+  }
+
+  if (!state.sleeping) {
+    state.hungerHearts = Math.max(0, state.hungerHearts - gm * 0.008);
+    state.strengthHearts = Math.max(0, state.strengthHearts - gm * 0.005);
+  }
+
+  if (Math.random() < 0.06 * gm && !state.sleeping)
+    state.poop = Math.min(state.poop + 1, 8);
+
+  // Weight-based sickness
+  if (!state.sick && state.weight >= 99) {
+    state.sick = true; state.sickCount++; state.sickSince = state.age;
+  }
+  // Poop sickness
+  if (!state.sick && state.poop >= 8) {
+    state.sick = true; state.sickCount++; state.sickSince = state.age;
+  }
+
+  // Untreated ailment death (360 game-min)
+  if ((state.sick || state.injured) && state.sickSince > 0 && (state.age - state.sickSince) > 360) {
+    killDigimon(); return;
+  }
+
+  // Death pools
+  if (state.sickCount >= 20 || state.injuryCount >= 20 || state.careMistakes >= 20) {
+    killDigimon(); return;
+  }
+
+  // Empty hunger = care mistake accumulation
+  if (state.hungerHearts <= 0) state.careMistakes++;
+
+  // Call system
+  if (!state.calling && !state.sleeping && Math.random() < 0.03 * gm) {
+    state.calling = true;
+    sfxCall();
+    clearTimeout(callTimer);
+    const callDur = Math.max(5000, 10 / gm * 3000);
+    callTimer = setTimeout(() => {
+      if (state.calling) {
+        state.calling = false;
+        state.careMistakes++;
+        setLog('Missed a call!');
+        updateUI();
+      }
+    }, callDur);
+  }
+
+  checkEvolution();
+  saveGame(); updateUI();
+}
+
+// ═══════════════════════════════════════════════
+// EVOLUTION
+// ═══════════════════════════════════════════════
+function checkEvolution() {
+  const possible = EVOLUTIONS.filter(e => e.from === state.species && state.age >= e.minAge && e.conditions(state));
+  if (possible.length > 0) evolve(possible[0].to);
+}
+
+async function evolve(newSpecies) {
+  const oldName = DIGIMON[state.species].name;
+  const newDigi = DIGIMON[newSpecies];
+  sfxEvolve();
+  const overlay = document.getElementById('evo-overlay');
+  const text = document.getElementById('evo-text');
+  overlay.classList.add('active');
+  evoCtx.imageSmoothingEnabled = false;
+  for (let i = 0; i < 8; i++) {
+    evoCtx.clearRect(0,0,140,130);
+    if (i%2===0) { evoCtx.fillStyle='#fff'; evoCtx.fillRect(0,0,140,130); }
+    text.textContent = 'DIGIVOLUTION...';
+    text.style.color = i%2===0 ? '#ff6600' : '#333';
+    await sleep(150);
+  }
+  state.species = newSpecies;
+  // Reset per-stage counters
+  state.careMistakes = 0;
+  state.effort = 0;
+  state.trainCount = 0;
+  state.sickCount = 0;
+  state.injuryCount = 0;
+  addToCollection(newSpecies);
+  evoCtx.clearRect(0,0,140,130);
+  drawAtlasSprite(evoCtx, newSpecies, 'happy', 14, 9, 7);
+  text.textContent = `${oldName} digivolved to ${newDigi.name}!`;
+  text.style.color = '#333';
+  await sleep(2500);
+  overlay.classList.remove('active');
+  setLog(`${newDigi.name} has arrived!`);
+  saveGame(); updateUI();
+}
+
+function hatchEgg() {
+  state.hatched = true;
+  const babies = ['botamon','punimon','poyomon'];
+  if (state.eggType == null) state.eggType = Math.floor(Math.random() * 3);
+  const baby = babies[state.eggType] || 'botamon';
+  state.species = baby;
+  state.hungerHearts = 2; state.strengthHearts = 2;
+  state.weight = 10;
+  addToCollection(baby);
+  sfxHatch();
+  setLog(`The egg hatched into ${DIGIMON[baby].name}!`);
+  saveGame(); updateUI();
+}
+
+// ═══════════════════════════════════════════════
+// ATTACK METER (shared by battle + training)
+// ═══════════════════════════════════════════════
+function startMeter(needleId) {
+  meterPos = 0;
+  let dir = 1;
+  const needle = document.getElementById(needleId);
+  const bar = needle.parentElement;
+  const barW = bar.offsetWidth || 200;
+  return new Promise(resolve => {
+    function step() {
+      meterPos += dir * 4;
+      if (meterPos >= barW - 3) { meterPos = barW - 3; dir = -1; }
+      if (meterPos <= 0) { meterPos = 0; dir = 1; }
+      needle.style.left = meterPos + 'px';
+      meterAnim = requestAnimationFrame(step);
+    }
+    meterAnim = requestAnimationFrame(step);
+
+    function onStop() {
+      cancelAnimationFrame(meterAnim);
+      document.removeEventListener('click', onStop);
+      document.removeEventListener('keydown', onStop);
+      const barW2 = bar.offsetWidth || 200;
+      const pct = meterPos / barW2;
+      const peakStart = 0.4, peakEnd = 0.6;
+      let score;
+      if (pct >= peakStart && pct <= peakEnd) score = 'excellent';
+      else if (pct >= 0.3 && pct <= 0.7) score = 'great';
+      else if (pct >= 0.2 && pct <= 0.8) score = 'good';
+      else score = 'bad';
+      resolve(score);
+    }
+    setTimeout(() => {
+      document.addEventListener('click', onStop, { once: true });
+      document.addEventListener('keydown', onStop, { once: true });
+    }, 200);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// TRAINING
+// ═══════════════════════════════════════════════
+async function doTrain() {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || state.sleeping || inBattle || inTraining) return;
+  if (state.hungerHearts <= 0) { setLog('Too hungry!'); return; }
+  const stage = DIGIMON[state.species].stage;
+  if (stage === 'baby' || stage === 'egg') { setLog('Too young!'); return; }
+
+  inTraining = true;
+  const overlay = document.getElementById('train-overlay');
+  overlay.classList.add('active');
+  document.getElementById('train-log').textContent = 'Tap to stop the meter!';
+  document.getElementById('train-actions').innerHTML = '';
+
+  const score = await startMeter('train-needle');
+  sfxTrain();
+
+  let strGain = 0, weightLoss = 1;
+  if (score === 'bad') { strGain = 0; weightLoss = 1; }
+  else if (score === 'good') { strGain = 0.5; weightLoss = 2; }
+  else if (score === 'great') { strGain = 1; weightLoss = 4; }
+  else { strGain = 1; weightLoss = 4; }
+
+  state.strengthHearts = Math.min(getMaxHearts(), state.strengthHearts + strGain);
+  state.weight = Math.max(1, state.weight - weightLoss);
+  state.trainCount++;
+  if (state.trainCount % 4 === 0) state.effort = Math.min(4, state.effort + 1);
+
+  const label = score.toUpperCase();
+  document.getElementById('train-log').textContent =
+    `${label}! STR +${strGain} WT -${weightLoss}`;
+
+  function dismissTraining() {
+    inTraining = false; overlay.classList.remove('active'); saveGame(); updateUI();
+    document.removeEventListener('click', dismissTraining);
+    document.removeEventListener('keydown', dismissTraining);
+  }
+  setTimeout(() => {
+    document.addEventListener('click', dismissTraining, { once: true });
+    document.addEventListener('keydown', dismissTraining, { once: true });
+  }, 300);
+}
+
+// ═══════════════════════════════════════════════
+// BATTLE — single clash with attack meter
+// ═══════════════════════════════════════════════
+function typeAdvantage(atkType, defType) {
+  if (!atkType || !defType) return 0;
+  if ((atkType==='vaccine'&&defType==='virus')||(atkType==='virus'&&defType==='data')||(atkType==='data'&&defType==='vaccine')) return 32;
+  if ((atkType==='virus'&&defType==='vaccine')||(atkType==='data'&&defType==='virus')||(atkType==='vaccine'&&defType==='data')) return -16;
+  return 0;
+}
+
+function doBattle() {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || state.sleeping || inBattle || inTraining) return;
+  const digi = DIGIMON[state.species];
+  if (digi.stage==='baby'||digi.stage==='egg'||digi.stage==='intraining') { setLog('Too young!'); return; }
+  if (state.hungerHearts <= 0) { setLog('Too hungry to battle!'); return; }
+
+  inBattle = true;
+  const stages = ['rookie','champion','ultimate','mega'];
+  const myIdx = stages.indexOf(digi.stage);
+  const oppStage = stages[Math.max(0, myIdx - Math.floor(Math.random()*2))];
+  const oppPool = OPPONENTS[oppStage] || OPPONENTS.rookie;
+  const oppKey = oppPool[Math.floor(Math.random()*oppPool.length)];
+  const oppDigi = DIGIMON[oppKey];
+
+  battleState = { key:oppKey, name:oppDigi.name, type:oppDigi.type, power:oppDigi.power };
+
+  document.getElementById('battle-overlay').classList.add('active');
+  document.getElementById('battle-title').textContent = `${digi.name} VS ${oppDigi.name}`;
+  document.getElementById('battle-log').textContent = 'Tap to stop the meter!';
+  document.getElementById('battle-actions').innerHTML = '';
+
+  // Draw player sprite (flipped to face right)
+  const pc = document.getElementById('battle-sprite-player');
+  const pctx = pc.getContext('2d');
+  pctx.clearRect(0,0,48,48);
+  pctx.imageSmoothingEnabled = false;
+  if (SPRITE_MAP[state.species]) {
+    const f = getSpriteFrame(state.species, 'attack');
+    if (f && f.sheet.complete) {
+      const clean = getCleanSprite(f.sheet, f.sx, f.sy, 16, 16);
+      pctx.save();
+      pctx.translate(48, 0);
+      pctx.scale(-1, 1);
+      pctx.drawImage(clean, 0, 0, 16, 16, 0, 0, 48, 48);
+      pctx.restore();
+    }
+  }
+  // Draw enemy sprite
+  const ec = document.getElementById('battle-sprite-enemy');
+  const ectx = ec.getContext('2d');
+  ectx.clearRect(0,0,48,48);
+  ectx.imageSmoothingEnabled = false;
+  if (SPRITE_MAP[oppKey]) {
+    const f = getSpriteFrame(oppKey, 'idle1');
+    if (f && f.sheet.complete) {
+      const clean = getCleanSprite(f.sheet, f.sx, f.sy, 16, 16);
+      ectx.drawImage(clean, 0, 0, 16, 16, 0, 0, 48, 48);
+    }
+  }
+
+  runBattle();
+}
+
+async function runBattle() {
+  const digi = DIGIMON[state.species];
+  const log = document.getElementById('battle-log');
+
+  const score = await startMeter('battle-needle');
+  sfxBattleHit();
+
+  const meterBonus = {bad:0, good:10, great:20, excellent:30}[score] || 0;
+  const strBonus = (state.strengthHearts >= getMaxHearts()) ? 15 : 0;
+  const myPower = digi.power + strBonus + meterBonus +
+    typeAdvantage(digi.type, battleState.type) + Math.floor(Math.random()*20);
+
+  const enemyMeter = Math.floor(Math.random()*30);
+  const oppPower = battleState.power + enemyMeter +
+    typeAdvantage(battleState.type, digi.type) + Math.floor(Math.random()*20);
+
+  await sleep(400);
+
+  const won = myPower > oppPower;
+  const draw = myPower === oppPower;
+
+  if (won) {
+    sfxWin();
+    state.wins++;
+    state.weight = Math.max(1, state.weight - 4);
+    state.hungerHearts = Math.max(0, state.hungerHearts - 0.5);
+    log.textContent = `Victory! (${score.toUpperCase()}) WT -4`;
+  } else if (draw) {
+    log.textContent = 'Draw!';
+    state.weight = Math.max(1, state.weight - 2);
+  } else {
+    sfxLose();
+    state.losses++;
+    state.weight = Math.max(1, state.weight - 2);
+    state.injured = true;
+    state.injuryCount++;
+    state.sickSince = state.age;
+    state.hungerHearts = Math.max(0, state.hungerHearts - 0.5);
+    log.textContent = `Defeated... ${digi.name} is injured!`;
+  }
+
+  document.getElementById('battle-actions').innerHTML = '';
+  saveGame();
+  setTimeout(() => {
+    document.addEventListener('click', endBattle, { once: true });
+    document.addEventListener('keydown', endBattle, { once: true });
+  }, 300);
+}
+
+function endBattle() {
+  inBattle = false; battleState = null;
+  document.getElementById('battle-overlay').classList.remove('active');
+  document.removeEventListener('click', endBattle);
+  document.removeEventListener('keydown', endBattle);
+  saveGame(); updateUI();
+}
+
+// ═══════════════════════════════════════════════
+// PLAYER ACTIONS
+// ═══════════════════════════════════════════════
+function doFeed(type) {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || state.sleeping || inBattle || inTraining) return;
+  sfxFeed();
+  if (type === 'meat') {
+    const mh = getMaxHearts();
+    if (state.hungerHearts >= mh) { setLog('Not hungry!'); return; }
+    state.hungerHearts = Math.min(mh, state.hungerHearts + 0.5);
+    state.weight = Math.min(99, state.weight + 1);
+    setLog('Meat! +½♥ HGR, +1G');
+  } else {
+    const mh2 = getMaxHearts();
+    if (state.strengthHearts >= mh2) { setLog('Strength full!'); return; }
+    state.strengthHearts = Math.min(mh2, state.strengthHearts + 0.5);
+    state.weight = Math.min(99, state.weight + 2);
+    setLog('Vitamin! +½♥ STR, +2G');
+  }
+  if (state.weight >= 99 && !state.sick) {
+    state.sick = true; state.sickCount++; state.sickSince = state.age;
+    setLog('Too heavy! Got sick!');
+  }
+  saveGame(); updateUI();
+}
+
+function doSleep() {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || inBattle || inTraining) return;
+  state.sleeping = !state.sleeping;
+  setLog(state.sleeping ? 'Lights out.' : 'Rise and shine!');
+  saveGame(); updateUI();
+}
+
+function doMedicine() {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || inBattle || inTraining) return;
+  if (!state.sick && !state.injured) { setLog('Not sick or injured!'); return; }
+  sfxCure();
+  if (state.sick) { state.sick = false; setLog('Sickness cured!'); }
+  else if (state.injured) { state.injured = false; setLog('Injury treated!'); }
+  state.sickSince = 0;
+  saveGame(); updateUI();
+}
+
+function doClean() {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || inBattle || inTraining) return;
+  if (state.poop === 0) { setLog('Already clean!'); return; }
+  sfxClean();
+  state.poop = 0;
+  setLog('All clean!');
+  saveGame(); updateUI();
+}
+
+function doCall() {
+  if (dismissMenus()) return;
+  if (!state.alive || !state.hatched || inBattle || inTraining) return;
+  if (state.calling) {
+    state.calling = false;
+    clearTimeout(callTimer);
+    setLog('Answered the call!');
+  } else {
+    state.careMistakes++;
+    setLog('No call to answer!');
+  }
+  saveGame(); updateUI();
+}
+
+function showStats(e) {
+  if (e) e.stopPropagation();
+  if (inBattle || inTraining) return;
+  closeOverlay('settings-overlay');
+  const digi = DIGIMON[state.species];
+  const rows = [
+    ['Species', digi.name], ['Stage', STAGE_NAMES[digi.stage] || '?'],
+    ['Type', digi.type || '\u2014'], ['Weight', Math.floor(state.weight) + 'G'],
+    ['Hunger', `${fmtHeart(state.hungerHearts)}/${getMaxHearts()}`], ['Strength', `${fmtHeart(state.strengthHearts)}/${getMaxHearts()}`],
+    ['Effort', `${state.effort}/4`], ['Train Count', state.trainCount],
+    ['Age', `${Math.floor(state.age)} min`],
+    ['Wins', state.wins], ['Losses', state.losses],
+    ['Care Mistakes', state.careMistakes],
+    ['Sick Count', state.sickCount], ['Injury Count', state.injuryCount],
+  ];
+  document.getElementById('stats-detail').innerHTML = rows.map(([k,v]) =>
+    `<div class="detail-row"><span>${k}</span><span>${v}</span></div>`
+  ).join('');
+  document.getElementById('stats-overlay').classList.add('active');
+}
+
+function killDigimon() {
+  state.alive = false;
+  sfxDeath();
+  setLog('Returned to the Digital World...');
+  saveGame(); updateUI();
+}
+
+function doReset() {
+  if (state.alive && !confirm('Start over? Current Digimon will be lost.')) return;
+  const oldCollection = state.collection || [];
+  localStorage.removeItem('digimon_save');
+  state = {...DEFAULT_STATE, collection:[...oldCollection]};
+  state.eggType = Math.floor(Math.random() * 3);
+  state.calling = false;
+  inBattle = false; inTraining = false; battleState = null;
+  closeOverlay('settings-overlay');
+  setLog('A new Digi-Egg appears...');
+  saveGame(); updateUI();
+}
+
+// ═══════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════
+function fmtHeart(v) { const r = Math.round(v * 100) / 100; return Math.abs(r - Math.round(r)) < 0.01 ? String(Math.round(r)) : r.toFixed(2); }
+function setLog(msg) { document.getElementById('log').textContent = '> ' + msg; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function init() {
+  const loaded = loadGame();
+  if (!loaded) {
+    state = {...DEFAULT_STATE, collection:[]};
+    setLog('A Digi-Egg appears!');
+    saveGame();
+  } else {
+    const digi = DIGIMON[state.species];
+    if (state.alive) { addToCollection(state.species); setLog(`Welcome back! ${digi.name} missed you!`); }
+    else { setLog('Tap DIGIMON title for a new egg.'); }
+  }
+  updateSettingsTiles();
+  updateDevBar();
+  updateUI(); render();
+  setInterval(() => { animFrame++; render(); }, 500);
+  setInterval(gameTick, 3000);
+  setInterval(saveGame, 30000);
+}
+
+init();
+</script>
+</body>
+</html>
